@@ -1652,64 +1652,24 @@ $('#chipsSave').onclick=async()=>{
 </script>
 <style>/* Bitcoin only: remove this line to bring back manual checkout */
 #coF{display:none!important}</style>
-<!-- Escrow explainer: paste BELOW the "Pay with Bitcoin" script, just above </body> -->
+<!-- Escrow explainer: paste BELOW the "Pay with Bitcoin" script -->
 <style>
-.ex{grid-column:1;grid-row:3;background:var(--card);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
-.exh{background:#6d0010;color:#fff;padding:22px 24px}
-.exh h4{font:800 23px/1.2 'Bricolage Grotesque',sans-serif}
-.exh p{margin-top:6px;opacity:.9}
-.exb{padding:22px 24px;display:grid;gap:20px}
-.exsteps{list-style:none;padding:0;counter-reset:s}
-.exsteps li{counter-increment:s;position:relative;padding:0 0 18px 46px}
-.exsteps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center}
-.exsteps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--line)}
-.exsteps li:last-child{padding-bottom:0}
-.exsteps b{display:block;font-size:15px}
-.exsteps span{color:var(--mut)}
-.extimes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px}
-.extimes div{padding:14px}
-.extimes div+div{border-left:1px solid var(--line)}
-.extimes strong{display:block;font-size:20px}
-.exwarn{border:2px solid var(--red);border-radius:14px;padding:14px}
-.exok{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}
-.exok input{width:18px;height:18px;accent-color:var(--red);flex:none}
-#btcPay{height:50px}
-@media(max-width:768px){.ex{grid-row:4}.extimes{grid-template-columns:1fr}.extimes div+div{border-left:0;border-top:1px solid var(--line)}}
+#drawer>.exp{grid-column:1/-1;grid-row:3;width:100%;padding:0}
+#drawer>.expay{grid-column:1;grid-row:4;background:var(--card);border-radius:16px;padding:20px;display:grid;gap:14px}
+#drawer>.sum{grid-row:4;position:static}
+.expay label{display:flex;gap:10px;font-weight:700;cursor:pointer}
+.expay input{width:18px;height:18px;accent-color:var(--red);flex:none}
+#btcPay{height:52px}
+@media(max-width:768px){#drawer>.expay{grid-row:5}}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
-  /* Preview only: runs when this file is opened without the shop around it */
-  if(!document.querySelector('#drawer')){
-    document.body.insertAdjacentHTML('afterbegin','<style>:root{--red:#d4001f;--card:#fff;--line:#e8e8ec;--mut:#6b6b73}body{font-family:system-ui,sans-serif;color:#17171a;background:#f4f4f6;line-height:1.45;padding:16px}*{box-sizing:border-box;margin:0}#drawer{max-width:640px;margin:auto}#btcPay{background:var(--red);color:#fff;border:0;border-radius:30px;font-weight:700;cursor:pointer}#btcPay:disabled{opacity:.5;cursor:not-allowed}</style><div id="drawer"><button id="btcPay" type="button">Pay with Bitcoin</button></div><i id="toast"></i><footer></footer>');
-  }
-  const box=document.createElement('section');
-  box.className='ex';
-  box.innerHTML=`
-  <div class="exh"><h4>Your money is held until you have your item</h4>
-  <p>Read how escrow works before you pay.</p></div>
-  <div class="exb">
-    <ol class="exsteps">
-      <li><b>You pay with Bitcoin</b><span>Your payment goes to SPYDERMARKET, not straight to the seller.</span></li>
-      <li><b>We hold it in escrow</b><span>The Bitcoin network confirms your payment first.</span></li>
-      <li><b>The seller delivers</b><span>Check your item carefully when it arrives.</span></li>
-      <li><b>You release the payment</b><span>Open My dashboard and confirm. Only then is the seller paid.</span></li>
-    </ol>
-    <div class="extimes">
-      <div><span>Digital items</span><strong>About 2 hours</strong>after payment is confirmed</div>
-      <div><span>Physical goods</span><strong>1 to 10 business days</strong>depending on your location</div>
-    </div>
-    <div><b>If nothing arrives</b><br>You can request cashback from My dashboard once 12 hours have passed since your payment reached escrow. Our team reviews each request.</div>
-    <div class="exwarn"><b>Releasing is final.</b> Once you release the money, you cannot request cashback. Do not release it if something is wrong.</div>
-    <label class="exok"><input type="checkbox" id="exOk">I have read and understand how escrow works.</label>
-  </div>`;
-  document.querySelector('#drawer').append(box);
-
-  const pay=document.querySelector('#btcPay');
-  box.querySelector('.exb').append(pay);
+  const d=document.querySelector('#drawer'),pay=document.querySelector('#btcPay');
+  if(!d||!pay)return;
+  d.insertAdjacentHTML('beforeend','<section class="esc exp"><h1>Your money waits until your item arrives</h1><p class="lead">Your payment is held in escrow by SPYDERMARKET. The seller is not paid until you confirm your item.</p><h2>How your order works</h2><ol class="flow"><li><svg class="ico"><use href="#i-cart"/></svg><b>1. You pay</b>Pay the Bitcoin invoice.</li><li><svg class="ico"><use href="#i-check"/></svg><b>2. We hold it</b>The network confirms it and it stays in escrow.</li><li><svg class="ico"><use href="#i-box"/></svg><b>3. You get your item</b>The seller delivers and you inspect it.</li><li><svg class="ico"><use href="#i-award"/></svg><b>4. Seller is paid</b>You confirm and we release the money.</li></ol><h2>Delivery times and cashback</h2><div class="two"><div><h3><svg class="ico"><use href="#i-laptop"/></svg>Digital items</h3><ol class="tl"><li><b>Payment confirmed</b>Your delivery window starts.</li><li><b>Within about 2 hours</b>Your item is delivered.</li><li><b>Check, then release</b>Release only if it works.</li></ol></div><div><h3><svg class="ico"><use href="#i-box"/></svg>Physical goods</h3><ol class="tl"><li><b>Payment confirmed</b>The seller prepares your order.</li><li><b>1 to 10 business days</b>Depends on your location.</li><li><b>Check, then release</b>Release only if all is well.</li></ol></div></div><div class="box" style="margin-top:16px"><b>Nothing delivered?</b> Request cashback from My dashboard 12 hours after your payment reaches escrow. Our team reviews each request.</div><div class="warn"><b>Releasing is final.</b> After you release the money you cannot request cashback.</div></section><div class="expay"><label><input type="checkbox" id="exOk">I have read and understand how escrow works.</label></div>');
+  d.querySelector('.expay').append(pay);
   pay.disabled=true;
-  box.querySelector('#exOk').onchange=e=>pay.disabled=!e.target.checked;
-
-  /* fixes the footer showing above the cart */
+  d.querySelector('#exOk').onchange=e=>pay.disabled=!e.target.checked;
   document.querySelector('#toast').before(document.querySelector('footer'));
 });
 </script>
