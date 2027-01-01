@@ -1465,5 +1465,118 @@ $('#myList').addEventListener('click',async e=>{
 });
 if(location.hash==='#dashboard')myOrders();
 })()</script>
+<script>(function cashback(){
+const css=document.createElement('style');
+css.textContent='.cb{max-width:560px;margin:28px auto;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(212,0,31,.14)}.cbh{background:linear-gradient(135deg,#e0112b,#6d0010);color:#fff;padding:26px}.cbb{padding:24px;display:grid;gap:14px}.cbc{display:flex;flex-wrap:wrap;gap:8px}.cbc button{border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-weight:600}.cbc button:hover{border-color:var(--red);color:var(--red)}.cbb textarea{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:transparent;width:100%}.cbb .btn{height:48px}.cd{font-weight:800;color:var(--red);font-variant-numeric:tabular-nums;align-self:center}';
+document.head.appendChild(css);
+const view=document.createElement('div');view.hidden=true;
+view.innerHTML='<main class="wrap" id="cbBody"></main>';$('#viewDash').after(view);
+const unlock=p=>p.confirmed_at?new Date(p.confirmed_at).getTime()+432e5:Infinity;
+const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return [s/3600,s%3600/60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')};
+const mine=async()=>(await sb.from('crypto_payments').select('*').eq('user_id',S.user.id)).data||[];
+const baseOrders=myOrders;
+myOrders=async()=>{
+  await baseOrders();if(!S.user)return;
+  const rows=await mine();
+  $$('#myList [data-back-money]').forEach(b=>b.remove());
+  $$('#myList [data-got]').forEach(g=>{
+    const p=rows.find(r=>String(r.id)===g.dataset.got);if(!p||p.delivery)return;
+    const open=Date.now()>=unlock(p),el=document.createElement(open?'a':'span');
+    if(open){el.className='btn ghost';el.href='#cashback/'+p.id;el.textContent='Request cashback'}
+    else{el.className='cd';el.dataset.until=unlock(p);el.textContent='Cashback opens in '+left(unlock(p)-Date.now())}
+    g.after(el);
+  });
+};
+setInterval(()=>$$('.cd[data-until]').forEach(el=>{
+  const ms=el.dataset.until-Date.now();
+  if(ms<=0){el.removeAttribute('data-until');myOrders()}
+  else if(isFinite(ms))el.textContent='Cashback opens in '+left(ms);
+}),1000);
+async function page(id){
+  const box=$('#cbBody');
+  if(!S.user){box.innerHTML='<p class="note">Sign in, then open My dashboard.</p>';return}
+  const p=(await mine()).find(r=>String(r.id)===id);
+  if(!p||p.status!=='confirmed'||p.delivery||Date.now()<unlock(p)){location.hash='#dashboard';return}
+  box.innerHTML=`<a class="pback" href="#dashboard">&lsaquo; My dashboard</a>
+  <form class="cb" id="cbF"><div class="cbh"><h2>Request cashback</h2><p>${esc(p.items)}<br><b>${money(p.total_usd)}</b></p></div>
+  <div class="cbb"><b>What went wrong?</b>
+  <div class="cbc">${['Nothing was delivered','The vendor is not responding','Delivery is taking too long'].map(t=>`<button type="button">${t}</button>`).join('')}</div>
+  <textarea id="cbWhy" rows="4" required placeholder="Tell us what happened"></textarea>
+  <button class="btn">Send cashback request</button>
+  <span class="meta">Our team reviews your request before money is returned.</span></div></form>`;
+  $$('.cbc button').forEach(b=>b.onclick=()=>$('#cbWhy').value=b.textContent);
+  $('#cbF').onsubmit=async e=>{
+    e.preventDefault();const why=$('#cbWhy').value.trim();if(!why)return toast('Tell us what went wrong');
+    const{error}=await sb.rpc('sn_refund',{p_id:+id,p_reason:why});
+    if(error)return toast(error.message);
+    toast('Cashback request sent');location.hash='#dashboard';
+  };
+}
+const baseViews=showViews;
+showViews=()=>{
+  const r=baseViews(),m=location.hash.match(/^#cashback\/(\d+)/);
+  view.hidden=!m;
+  if(m){$('#viewStore').hidden=true;window.scrollTo(0,0);page(m[1])}
+  return r;
+};
+$$('.tl li:last-child').forEach(li=>li.innerHTML='<b>Not delivered?</b>You can ask for cashback 12 hours after your payment reaches escrow.');
+})()</script>
+<script>(function release(){
+const css=document.createElement('style');
+css.textContent='.rl h2{font-size:26px}.rl .sumr{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:14px;padding:16px;font-weight:700}.rl .amt{font-size:28px;font-weight:800;color:var(--red)}.rl label.ck{display:flex;gap:10px;align-items:flex-start;font-weight:600}.rl .note{margin:0}.stars{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}.stars button{border:1px solid var(--line);border-radius:8px;padding:10px 0;font-weight:800}.stars button.on{background:var(--red);border-color:var(--red);color:#fff}';
+document.head.appendChild(css);
+const view=document.createElement('div');view.hidden=true;
+view.innerHTML='<main class="wrap" id="rlBody"></main>';$('#viewDash').after(view);
+const head=(t,s)=>`<a class="pback" href="#dashboard">&lsaquo; My dashboard</a><div class="cb rl"><div class="cbh"><h2>${t}</h2><p>${s}</p></div><div class="cbb">`;
+async function page(kind,id){
+  const box=$('#rlBody');box.innerHTML='';
+  if(!S.user){box.innerHTML='<p class="note">Sign in, then open My dashboard.</p>';return}
+  const{data:p}=await sb.from('crypto_payments').select('*').eq('id',id).eq('user_id',S.user.id).maybeSingle();
+  const ok=p&&(kind==='release'?p.status==='confirmed':['received','released','refund_requested','refunded'].includes(p.status));
+  if(!ok){location.hash='#dashboard';return}
+  if(kind==='release'){
+    box.innerHTML=head('Release payment','Check your item before you pay the vendor.')+`
+    <div class="sumr"><span>${esc(p.items)}</span><span class="amt">${money(p.total_usd)}</span></div>
+    <div class="info"><b>This cannot be undone.</b> After releasing, you cannot request cashback.</div>
+    <label class="ck"><input type="checkbox" id="rlOk"> I received my item and checked that it is correct.</label>
+    <button type="button" class="btn" id="rlGo" disabled>Release ${money(p.total_usd)}</button>
+    <a class="btn ghost" href="#dashboard">Not yet, go back</a></div></div>`;
+    $('#rlOk').onchange=e=>$('#rlGo').disabled=!e.target.checked;
+    $('#rlGo').onclick=async()=>{
+      $('#rlGo').disabled=true;
+      const{error}=await sb.rpc('sn_confirm',{p_id:+id});
+      if(error){$('#rlGo').disabled=false;return toast(error.message)}
+      toast('Payment released');location.hash='#rate/'+id;
+    };
+  }else{
+    let score=null;
+    box.innerHTML=head('Rate your vendor',esc(p.items))+`
+    <b>Your score, from -5 (very bad) to 5 (excellent)</b>
+    <div class="stars">${[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div>
+    <textarea id="rtText" rows="3" placeholder="Comment (optional)"></textarea>
+    <button type="button" class="btn" id="rtGo">Send rating</button>
+    <a class="alt" href="#dashboard">Skip</a></div></div>`;
+    $$('.stars button').forEach(b=>b.onclick=()=>{score=+b.dataset.n;$$('.stars button').forEach(x=>x.classList.toggle('on',x===b))});
+    $('#rtGo').onclick=async()=>{
+      if(score===null)return toast('Choose a score first');
+      const{error}=await sb.rpc('sn_review',{p_id:+id,p_stars:score,p_comment:$('#rtText').value.trim()});
+      if(error)return toast(error.message);
+      toast('Thank you for your rating');location.hash='#dashboard';
+    };
+  }
+}
+$('#myList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-got],[data-rate]');if(!b)return;
+  e.stopPropagation();
+  location.hash=b.dataset.got?'#release/'+b.dataset.got:'#rate/'+b.dataset.rate;
+},true);
+const baseViews=showViews;
+showViews=()=>{
+  const r=baseViews(),m=location.hash.match(/^#(release|rate)\/(\d+)/);
+  view.hidden=!m;
+  if(m){$('#viewStore').hidden=true;window.scrollTo(0,0);page(m[1],m[2])}
+  return r;
+};
+})()</script>
 </body>
 </html>
