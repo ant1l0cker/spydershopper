@@ -747,7 +747,7 @@ async function loadCats(){
   $('#catMenu').innerHTML = S.cats.map(c=>`<button data-cat="${esc(c.slug)}">${esc(c.name)}</button>`).join('');
   $('#p_cat').innerHTML = S.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#sp_cat').innerHTML = $('#p_cat').innerHTML;
-  $('#chips').innerHTML = ['sunglasses','laptop','earbuds','smart watch','sneakers','solar','phone case'].map(t=>`<button data-q="${t}">${t}</button>`).join('');
+  window.drawChips&&drawChips();
 }
 async function fetchRaw(q,cat){
   if(live){const{data,error}=await sb.rpc('search_products',{q:q||null,cat:cat,lim:60});if(error)toast(error.message);return data||[]}
@@ -1582,6 +1582,30 @@ showViews=()=>{
   view.hidden=!m;
   if(m){$('#viewStore').hidden=true;window.scrollTo(0,0);page(m[1],m[2])}
   return r;
+};
+})()</script>
+<script>(function chipsAddon(){
+const defaults='sunglasses, laptop, earbuds, smart watch, sneakers, solar, phone case';
+let value=null;
+try{value=localStorage.getItem('sn_chips')}catch(e){}
+const list=()=>(value||'').split(',').map(t=>t.trim()).filter(Boolean);
+window.drawChips=()=>{$('#chips').innerHTML=list().map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')};
+const load=async()=>{
+  const{data,error}=await sb.from('site_settings').select('value').eq('key','chips').maybeSingle();
+  if(error){if(value===null)value=defaults}
+  else{value=data?data.value:defaults;try{localStorage.setItem('sn_chips',value)}catch(e){}}
+  drawChips();
+};
+drawChips();load();
+$('#admTabs').insertAdjacentHTML('beforeend','<button type="button" data-atab="chips">Search chips</button>');
+$('#admMain').insertAdjacentHTML('beforeend','<section id="atab-chips" hidden><div class="admhead"><h2>Search chips</h2></div><div class="admcard"><div class="f"><label>Words shown under the search box, separated by commas<textarea id="chipsText" rows="3"></textarea></label><button type="button" class="btn" id="chipsSave">Save chips</button></div></div></section>');
+const baseTab=admTab;
+admTab=t=>{baseTab(t);$('#atab-chips').hidden=t!=='chips';if(t==='chips')load().then(()=>$('#chipsText').value=value)};
+$('#chipsSave').onclick=async()=>{
+  const v=$('#chipsText').value.split(',').map(t=>t.trim()).filter(Boolean).join(', ');
+  const{error}=await sb.from('site_settings').upsert({key:'chips',value:v});
+  if(error)return toast(error.message);
+  await load();toast('Search chips saved');
 };
 })()</script>
 </body>
