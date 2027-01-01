@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <title>SPYDERSHOPPER — Wholesale marketplace</title>
-<script>try{var _t=localStorage.getItem('sn_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
+<script>try{var _t=localStorage.getItem('sn_theme')||'light';document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
@@ -375,7 +375,7 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
    </div>
   </div>
   <nav class="sub">
-   <a href="#cats" class="on" data-open="#catOv"><svg class="ico"><use href="#i-menu"/></svg>All categories</a><a href="#top">Verified manufacturers</a><a href="#sell" id="navSell">Sell on SPYDERSHOPPER</a>
+   <a href="#cats" class="on" data-open="#catOv"><svg class="ico"><use href="#i-menu"/></svg>All categories</a><a href="#top">Verified manufacturers</a><a href="#sell" id="navSell">Sell on SPYDERSHOPPER</a><a href="#" id="myBtn">My orders</a><a href="#" data-open="#escOv">Escrow and cashback</a>
    <div class="r"><a href="#" data-open="#aboutOv">About SPYDERSHOPPER</a><a href="#">Help Center</a></div>
   </nav>
  </div>
@@ -424,7 +424,7 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
   <div class="benefits">
    <div><b>1. Create an account</b>Sign up or sign in. Your seller dashboard opens on this page.</div>
    <div><b>2. List your products</b>Add photos, price, stock and a description. They go live on the homepage.</div>
-   <div><b>3. Deliver and get paid</b>You deliver orders to the buyer's address. Buyers pay by M-Pesa or card.</div>
+   <div><b>3. Deliver and get paid</b>You deliver orders to the buyer's address. Buyers pay in crypto.</div>
   </div>
   <div class="info"><b>Delivery:</b> sellers deliver their own orders. <b>SPYDERSHOP DELIVERY</b> for sellers on SPYDERSHOPPER is coming soon.</div>
   <div class="info" id="commInfo"></div>
@@ -497,7 +497,7 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 <div id="viewAdmin" hidden>
  <div class="admbar"><div class="wrap">
   <a class="logo" href="#" aria-label="Back to store"><svg><use href="#logo"/></svg>Admin</a>
-  <div class="admtabs" id="admTabs"><button type="button" class="on" data-atab="products">Products</button><button type="button" data-atab="tiles">Homepage tiles</button></div>
+  <div class="admtabs" id="admTabs"><button type="button" class="on" data-atab="products">Products</button><button type="button" data-atab="tiles">Homepage tiles</button><button type="button" data-atab="cats">Categories</button><button type="button" data-atab="vendors">Vendor stars</button><button type="button" data-atab="pay">Crypto payments</button></div>
   <div class="admr"><a href="#" id="admBack" class="alt">Back to store</a><button type="button" id="admOut" hidden>Sign out</button></div>
  </div></div>
  <div class="wrap" style="padding-bottom:60px">
@@ -517,6 +517,8 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
      <form class="f two" id="pf">
       <label class="full">Product title<input id="p_title" required minlength="3"></label>
       <label>Category<select id="p_cat"></select></label>
+      <label>Delivery type<select id="p_dt"><option value="ship">Shipped product</option><option value="digital">Not shipped (sent by chat or email)</option></select></label>
+      <label>Send it by<select id="p_ch"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="email">Email</option></select></label>
       <label>Currency<select id="p_cur"><option>KES</option><option>USD</option></select></label>
       <label>Price (min)<input id="p_min" type="number" step="0.01" min="0" required></label>
       <label>Price (max, optional)<input id="p_max" type="number" step="0.01" min="0"></label>
@@ -546,6 +548,9 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
      </form>
     </div>
    </section>
+   <section id="atab-cats" hidden><div class="admhead"><h2>Categories</h2></div><div class="admcard" id="catsBox"></div></section>
+   <section id="atab-vendors" hidden><div class="admhead"><h2>Vendor stars</h2></div><div class="admcard" id="vendBox"></div></section>
+   <section id="atab-pay" hidden><div class="admhead"><h2>Crypto payments</h2></div><div class="admcard" id="payAdm"></div></section>
    <section id="atab-tiles" hidden>
     <div class="admhead"><h2>Homepage tiles</h2></div>
     <p class="note" style="margin:-6px 0 14px">These are the two "Frequently searched" tiles on the storefront. Set a label and image, then choose a product to open or a search keyword.</p>
@@ -584,6 +589,13 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
  <div class="info"><b>Sell with us.</b> Have products to move? List them yourself from your seller dashboard. Sellers deliver their own orders.</div>
  <div class="f"><a class="btn" href="#sell">Sell on SPYDERSHOPPER</a></div>
 </div></div>
+
+<div class="ov" id="escOv"><div class="md"><button class="x" data-close aria-label="Close">&times;</button><h3>Escrow and cashback</h3>
+ <p class="lead">For your safety, you pay into an escrow wallet held by SPYDERSHOPPER. The supplier is not paid until your item has reached you.</p>
+ <div class="info"><b>Digital items.</b> Inspect and verify your item, then confirm it to release the money. Ask for cashback if it has not arrived within 2 hours of payment confirmation, or if something looks wrong. Cashback approval takes at most 12 hours.</div>
+ <div class="info"><b>Physical goods.</b> Delivery takes 1 to 10 business days depending on your drop location. Ask for cashback if the item has not arrived in that time, or arrives with a problem.</div>
+ <div class="info"><b>Rate the vendor.</b> You can score a vendor from -5 to 5 stars. Our team reviews scores before updating the public rating.</div></div></div>
+<div class="ov" id="myOv"><div class="md wide"><button class="x" data-close aria-label="Close">&times;</button><h3>My orders</h3><div id="myList"></div></div></div>
 
 <!-- Fast customization -->
 <div class="ov" id="custOv"><div class="md">
@@ -625,10 +637,12 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
   <input id="o_ar" placeholder="Town / estate / area" required>
   <input id="o_nt" placeholder="Delivery notes or landmark (optional)">
   <button class="btn ghost" type="button" id="geoBtn">Share my location (optional)</button>
-  <b style="font-size:13px">Payment method</b>
-  <label class="opt"><input type="radio" name="o_pay" value="mpesa" checked><span>M-Pesa<small>Pay from your phone with M-Pesa</small></span></label>
-  <label class="opt"><input type="radio" name="o_pay" value="card"><span>Debit or credit card<small>Visa and Mastercard</small></span></label>
-  <input id="o_mp" type="tel" placeholder="M-Pesa phone number, e.g. 0712345678">
+  <input id="o_ct" placeholder="WhatsApp number, Telegram username or email for your item" hidden>
+  <b style="font-size:13px">Pay with crypto</b>
+  <select id="o_w" aria-label="Coin and network" required></select>
+  <div class="info" id="payBox" style="margin:0;overflow-wrap:anywhere"></div>
+  <button type="button" class="alt" data-open="#escOv">How escrow and cashback work</button>
+  <input id="o_tx" placeholder="Transaction ID (hash) after you send" required minlength="10">
   <div class="info" style="margin:0">Your order is delivered by the seller. <b>SPYDERSHOP DELIVERY</b> is coming soon.</div>
   <button class="btn">Place order</button>
  </form>
@@ -697,7 +711,7 @@ async function loadProducts(){
   if(S.mode==='mfr')list=list.filter(p=>p.verified);
   S.countries=[...new Set(list.map(p=>String(p.supplier_country||'CN').toUpperCase()))].sort();
   if(S.mode==='world'&&S.country)list=list.filter(p=>String(p.supplier_country||'CN').toUpperCase()===S.country);
-  if(S.sort==='top')list=[...list].sort((a,b)=>(b.sold_count||0)-(a.sold_count||0));
+  if(S.sort==='top')list=[...list].sort((a,b)=>stars(b)-stars(a)||(b.sold_count||0)-(a.sold_count||0));
   S.products=list;
   renderGrid();
 }
@@ -720,7 +734,7 @@ function renderGrid(){
     const pr = p.price_max&&p.price_max!=p.price_min?`${money(p.price_min,p.currency)}-${Number(p.price_max).toLocaleString()}`:money(p.price_min,p.currency);
     const ph = p.image_url?`style="background-image:url('${esc(p.image_url)}')"`:'';
     return `<article class="card" data-view="${esc(p.id)}"><div class="ph" ${ph}>${p.image_url?'':ICON_BOX}${p.is_featured?'<em>Hot</em>':''}</div>
-    <div class="bd"><h4>${esc(p.title)}</h4>${p.reorder_rate?`<div class="meta">Reorder rate ${p.reorder_rate}%</div>`:''}
+    <div class="bd"><h4>${esc(p.title)}</h4>${extra(p)}${p.reorder_rate?`<div class="meta">Reorder rate ${p.reorder_rate}%</div>`:''}
     <div class="price">${pr}</div><div class="meta">MOQ: ${p.moq} ${esc(p.moq_unit||'piece')} &middot; ${Number(p.sold_count||0).toLocaleString()} sold</div>
     <div class="ver">${p.verified?'<span class="sp"><svg class="ico"><use href="#i-check"/></svg>Verified</span>':''}<s>${p.years_active||1} yrs &middot; ${esc(p.supplier_country||'CN')}</s></div>
     <button class="add" data-add="${p.id}">Add to cart</button></div></article>`}).join('')
@@ -840,7 +854,7 @@ function productHTML(p){
   const cat=(S.cats.find(c=>String(c.id)===String(p.category_id)||c.slug===p.cat)||{}).name;
   const pr=p.price_max&&p.price_max!=p.price_min?`${money(p.price_min,p.currency)} - ${money(p.price_max,p.currency)}`:money(p.price_min,p.currency);
   const moq=p.moq||1;
-  const rows=[['Brand',p.brand],['Model number',p.model_number],['Category',cat],['Minimum order',`${moq} ${p.moq_unit||'piece'}`],['Stock available',p.stock!=null&&p.stock!==''?Number(p.stock).toLocaleString():null],['Lead time',p.lead_time],['Shipping',p.shipping_info],['Units sold',Number(p.sold_count||0).toLocaleString()],['Tags',Array.isArray(p.tags)?p.tags.join(', '):p.tags]].filter(r=>r[1]);
+  const rows=[['Brand',p.brand],['Model number',p.model_number],['Category',cat],['Minimum order',`${moq} ${p.moq_unit||'piece'}`],['Stock available',p.stock!=null&&p.stock!==''?Number(p.stock).toLocaleString():null],['Lead time',p.lead_time],['Shipping',isDig(p)?eta(p):p.shipping_info],['Units sold',Number(p.sold_count||0).toLocaleString()],['Tags',Array.isArray(p.tags)?p.tags.join(', '):p.tags]].filter(r=>r[1]);
   const sup=[['Supplier',p.supplier_name],['Country',p.supplier_country],['Years active',p.years_active],['Verified',p.verified?'Yes':'No']].filter(r=>r[1]!=null&&r[1]!=='');
   const specs=(Array.isArray(p.specs)?p.specs:[]).filter(s=>s&&s.k).map(s=>[s.k,s.v]);
   const tbl=a=>`<table class="ptable">${a.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
@@ -850,7 +864,7 @@ function productHTML(p){
    <div class="pinfo">
     <div class="badges">${p.verified?'<span class="badge v">Verified supplier</span>':''}${p.is_featured?'<span class="badge">Hot</span>':''}</div>
     <h1>${esc(p.title)}</h1>
-    <div class="pprice">${pr}</div>
+    <div class="pprice">${pr}</div>${extra(p)}
     <div class="meta">Minimum order: ${moq} ${esc(p.moq_unit||'piece')} &middot; ${Number(p.sold_count||0).toLocaleString()} sold</div>
     <div class="qrow"><input id="pq" type="number" min="${moq}" value="${moq}" aria-label="Quantity"><button class="btn" type="button" data-padd>Add to cart</button><button class="btn ghost" type="button" data-pquote>Request quote</button></div>
     ${rows.length?tbl(rows):''}
@@ -961,7 +975,7 @@ async function sOrders(){
     const map=o.lat!=null&&o.lng!=null?` &middot; <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Open map pin</a>`:'';
     const gross=o.unit_price*o.quantity, net=gross*(1-COMMISSION_PCT/100);
     return `<div class="ocard"><div class="oh"><span>${esc(o.title)} &times; ${o.quantity}</span><span>${money(gross,o.currency)}</span></div>
-    <div class="meta">${new Date(o.created_at).toLocaleString()} &middot; ${o.payment_method==='mpesa'?'M-Pesa':'Card'} (${esc(o.payment_status)})</div>
+    <div class="meta">${new Date(o.created_at).toLocaleString()} &middot; ${o.payment_method==='crypto'?'Crypto':esc(o.payment_method)} (${esc(o.payment_status)})</div>
     <div class="meta">After ${COMMISSION_PCT}% commission you receive <b>${money2(net)}</b></div>
     <div><b>Buyer:</b> ${esc(o.buyer_name)} &middot; <a href="tel:${esc(o.buyer_phone)}">${esc(o.buyer_phone)}</a></div>
     <div><b>Deliver to:</b> ${esc(o.address)}${o.area?', '+esc(o.area):''}${map}</div>
@@ -1056,7 +1070,7 @@ $('#edCancel').onclick=()=>{admTab('products');adminList()};
 $('#pf').onsubmit=async e=>{e.preventDefault();const b=$('#pgo');b.disabled=true;b.textContent='Saving...';
   try{
     const specs=$('#p_specs').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf(':');return i>0?{k:l.slice(0,i).trim(),v:l.slice(i+1).trim()}:{k:l,v:''}});
-    const row={title:$('#p_title').value.trim(),description:$('#p_desc').value,category_id:+$('#p_cat').value||null,currency:$('#p_cur').value,price_min:+$('#p_min').value,price_max:$('#p_max').value?+$('#p_max').value:null,moq:+$('#p_moq').value||1,moq_unit:$('#p_unit').value,supplier_name:$('#p_sup').value,supplier_country:$('#p_cn').value,years_active:+$('#p_yrs').value||1,sold_count:+$('#p_sold').value||0,verified:$('#p_ver').checked,is_featured:$('#p_feat').checked,tags:$('#p_tags').value.split(',').map(t=>t.trim()).filter(Boolean),image_url:E.images[0]||null,images:E.images,brand:$('#p_brand').value||null,model_number:$('#p_model').value||null,lead_time:$('#p_lead').value||null,shipping_info:$('#p_ship').value||null,stock:$('#p_stock').value!==''?+$('#p_stock').value:null,specs};
+    const row={title:$('#p_title').value.trim(),description:$('#p_desc').value,category_id:+$('#p_cat').value||null,currency:$('#p_cur').value,price_min:+$('#p_min').value,price_max:$('#p_max').value?+$('#p_max').value:null,moq:+$('#p_moq').value||1,moq_unit:$('#p_unit').value,supplier_name:$('#p_sup').value,supplier_country:$('#p_cn').value,years_active:+$('#p_yrs').value||1,sold_count:+$('#p_sold').value||0,verified:$('#p_ver').checked,is_featured:$('#p_feat').checked,tags:$('#p_tags').value.split(',').map(t=>t.trim()).filter(Boolean),image_url:E.images[0]||null,images:E.images,brand:$('#p_brand').value||null,model_number:$('#p_model').value||null,lead_time:$('#p_lead').value||null,shipping_info:$('#p_ship').value||null,stock:$('#p_stock').value!==''?+$('#p_stock').value:null,specs,delivery_type:$('#p_dt').value,digital_channel:$('#p_dt').value==='digital'?$('#p_ch').value:null};
     const{error}=await(E.id?sb.from('products').update(row).eq('id',E.id):sb.from('products').insert(row));
     if(error)throw error;
     toast(E.id?'Product updated':'Product published');loadProducts();admTab('products');adminList();
@@ -1188,26 +1202,28 @@ document.addEventListener('click',async e=>{
 $('#cartBtn').onclick=()=>{drawCart();$('#drawer').classList.add('show')};
 
 let GEO=null;
-const payVal=()=>(document.querySelector('input[name=o_pay]:checked')||{}).value||'mpesa';
-function payUI(){const m=payVal();$('#o_mp').hidden=m!=='mpesa';$('#o_mp').required=m==='mpesa'}
-$$('input[name=o_pay]').forEach(r=>r.onchange=payUI);payUI();
 $('#geoBtn').onclick=()=>{
   if(!navigator.geolocation)return toast('Location is not supported on this device');
   navigator.geolocation.getCurrentPosition(p=>{GEO={lat:p.coords.latitude,lng:p.coords.longitude};$('#geoBtn').textContent='Location saved';toast('Location saved with your order')},()=>toast('Could not get your location'),{enableHighAccuracy:true,timeout:10000});
 };
-$('#coF').onsubmit=async e=>{e.preventDefault(); if(!S.cart.length)return toast('Cart is empty'); if(!live)return toast('Demo mode: connect Supabase to place orders'); if(!S.user){$('#drawer').classList.remove('show');authMode(false);return open('#authOv')}
-  const m=payVal(),mp=$('#o_mp').value.trim();
-  if(m==='mpesa'&&!mp)return toast('Enter your M-Pesa phone number');
-  const{error}=await sb.rpc('place_order',{
-    p_items:S.cart.map(i=>({product_id:String(i.id),quantity:i.qty})),
-    p_name:$('#o_n').value,p_phone:$('#o_p').value,p_address:$('#o_a').value,p_area:$('#o_ar').value,p_notes:$('#o_nt').value||null,
-    p_lat:GEO?GEO.lat:null,p_lng:GEO?GEO.lng:null,p_method:m,p_mpesa_phone:m==='mpesa'?mp:null});
+$('#coF').onsubmit=async e=>{e.preventDefault();
+  if(!S.cart.length)return toast('Cart is empty'); if(!live)return toast('Demo mode: connect Supabase to place orders'); if(!S.user){$('#drawer').classList.remove('show');authMode(false);return open('#authOv')}
+  const info=await cartInfo(),w=X.wallets.find(w=>String(w.id)===$('#o_w').value),tx=$('#o_tx').value.trim();
+  if(!w)return toast('Payment is not set up yet');
+  const dig=info.filter(isDig),all=dig.length===S.cart.length,ct=$('#o_ct').value.trim();
+  const items=S.cart.map(i=>`${i.qty} x ${i.title}`).join('; '),total=S.cart.reduce((a,i)=>a+i.price*i.qty,0);
+  if(info.length!==S.cart.length)return toast('Could not check your cart. Try again.');
+  if((dig.length&&!all)||new Set(info.map(vkey)).size>1)return toast('Order one vendor at a time, and digital items separately from shipped ones');
+  const notes=[`Crypto ${w.coin} (${w.network}) tx ${tx}. Wait for payment confirmation before sending.`,dig.length?`Send digital item to: ${ct}`:'',$('#o_nt').value].filter(Boolean).join(' | ');
+  const b=e.submitter;if(b)b.disabled=true;
+  const{error}=await sb.rpc('place_order',{p_items:S.cart.map(i=>({product_id:String(i.id),quantity:i.qty})),p_name:$('#o_n').value,p_phone:$('#o_p').value,p_address:all?'Digital delivery':$('#o_a').value,p_area:all?'Online':$('#o_ar').value,p_notes:notes,p_lat:GEO?GEO.lat:null,p_lng:GEO?GEO.lng:null,p_method:'crypto',p_mpesa_phone:null});
+  if(b)b.disabled=false;
   if(error)return toast(error.message);
-  S.cart=[];saveCart();$('#coF').reset();payUI();GEO=null;$('#geoBtn').textContent='Share my location (optional)';
+  const r=await sb.from('crypto_payments').insert({user_id:S.user.id,name:$('#o_n').value,phone:$('#o_p').value,coin:w.coin,network:w.network,address:w.address,txid:tx,total_kes:total,items,contact:ct||null,vendor:vkey(info[0]),is_digital:all});
+  S.cart=[];saveCart();$('#coF').reset();GEO=null;$('#geoBtn').textContent='Share my location (optional)';drawPay();
   $('#drawer').classList.remove('show');
-  toast(m==='mpesa'?'Order placed. We will send the M-Pesa payment request to '+mp:'Order placed. We will send you a secure card payment link.');
+  toast(r.error?'Order placed, but the payment record failed. Keep your transaction ID and contact us.':'Order placed. We are checking your payment.');
 };
-
 /* ---------- search tabs: AI Mode / Products / Manufacturers / Worldwide ---------- */
 const PH={ai:'Describe what you need, e.g. "wireless earbuds under 1500 for resale"',products:'What are you sourcing today?',mfr:'Search verified manufacturers',world:'Search suppliers worldwide'};
 function setMode(m){
@@ -1239,7 +1255,82 @@ $$('.ov').forEach(o=>o.addEventListener('mousedown',e=>{if(e.target===o)shut()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){shut();$('#drawer').classList.remove('show')}});
 $('#yr').textContent=new Date().getFullYear(); $('#demoBanner').hidden=!!live;
 sFee();
-(async()=>{showViews();drawTiles();await loadCats();await refreshUser();await loadProducts();await loadTiles();drawCart();route();if(live)sb.auth.onAuthStateChange(()=>{setTimeout(refreshUser,0)})})();
+/* ---------- delivery type, vendor stars, categories, crypto ---------- */
+const X={stars:{},wallets:[]};
+const vkey=p=>p.seller_id||'n:'+(p.supplier_name||'SPYDERSHOPPER Supplier');
+const stars=p=>Number(X.stars[vkey(p)]||0);
+const isDig=p=>p.delivery_type==='digital';
+const eta=p=>`Not shipped. Sent by ${{whatsapp:'WhatsApp',telegram:'Telegram',email:'email'}[p.digital_channel]||'message'} within about 2 hours of payment confirmation`;
+const extra=p=>{const n=stars(p);return (n?`<div class="meta" title="Vendor rating" aria-label="Vendor rated ${n} out of 5"><span style="color:#e8a100">${'★'.repeat(Math.max(0,Math.round(n)))}${'☆'.repeat(5-Math.max(0,Math.round(n)))}</span> ${n}/5</div>`:'')+(isDig(p)?`<div class="meta" style="color:var(--ok);font-weight:700">${eta(p)}</div>`:'')};
+const baseFetch=fetchRaw;
+fetchRaw=async(q,cat)=>{const list=await baseFetch(q,cat);if(!live||!list.length)return list;
+  const{data}=await sb.from('products').select('id,seller_id,supplier_name,delivery_type,digital_channel').in('id',list.map(p=>p.id));
+  const m=new Map((data||[]).map(d=>[String(d.id),d]));return list.map(p=>({...p,...m.get(String(p.id))}))};
+async function loadExtra(){if(!live)return drawPay();
+  const[a,b]=await Promise.all([sb.from('vendor_ratings').select('*'),sb.from('wallets').select('*').order('id')]);
+  X.stars=Object.fromEntries((a.data||[]).map(r=>[r.vendor,r.stars]));X.wallets=b.data||[];drawPay()}
+async function cartInfo(){if(!live||!S.cart.length)return[];const{data}=await sb.from('products').select('id,seller_id,supplier_name,delivery_type,digital_channel').in('id',S.cart.map(i=>i.id));return data||[]}
+function drawPay(){const s=$('#o_w'),old=s.value;
+  s.innerHTML=X.wallets.map(w=>`<option value="${w.id}">${esc(w.coin)} (${esc(w.network)})</option>`).join('')||'<option value="">No wallet set up yet</option>';
+  if(X.wallets.some(w=>String(w.id)===old))s.value=old;showWallet()}
+function showWallet(){const w=X.wallets.find(w=>String(w.id)===$('#o_w').value),t=S.cart.reduce((a,i)=>a+i.price*i.qty,0);
+  $('#payBox').innerHTML=w?`Send ${w.kes_rate>0?`<b>${(t/w.kes_rate).toFixed(w.kes_rate>1000?8:2)} ${esc(w.coin)}</b>`:`the ${esc(w.coin)} value of <b>${money(t)}</b>`} on the <b>${esc(w.network)}</b> network only, to:<br><b>${esc(w.address)}</b><br><button type="button" class="alt" id="copyW">Copy address</button><br>SPYDERSHOPPER holds this payment in escrow and pays the supplier only after you have your item.`:'Payment is not available yet.';
+  if(w)$('#copyW').onclick=()=>navigator.clipboard.writeText(w.address).then(()=>toast('Address copied'),()=>toast('Copy it by hand'))}
+$('#o_w').onchange=showWallet;
+const baseCart=drawCart;
+drawCart=()=>{baseCart();showWallet();cartInfo().then(info=>{
+  const dig=info.filter(isDig),all=dig.length>0&&dig.length===S.cart.length;
+  ['#o_a','#o_ar'].forEach(i=>{$(i).hidden=all;$(i).required=!all});$('#geoBtn').hidden=all;
+  $('#o_ct').hidden=!dig.length;$('#o_ct').required=!!dig.length})};
+const baseEd=openEditor;
+openEditor=p=>{baseEd(p);$('#p_dt').value=p?.delivery_type||'ship';$('#p_ch').value=p?.digital_channel||'whatsapp'};
+const baseTab=admTab;
+admTab=t=>{baseTab(t);['cats','vendors','pay'].forEach(n=>$('#atab-'+n).hidden=n!==t);
+  if(t==='cats')catsAdmin();if(t==='vendors')vendAdmin();if(t==='pay')payAdmin()};
+function catsAdmin(){$('#catsBox').innerHTML=S.cats.map(c=>`<div class="arow f" style="display:flex;margin:0"><input value="${esc(c.name)}" aria-label="Category name"><button class="edit" data-csave="${c.id}">Save</button><button class="del" data-cdel="${c.id}">Delete</button></div>`).join('')+'<div class="f"><input id="newCat" placeholder="New category name"><button class="btn" data-cadd>Add category</button></div>'}
+async function vendAdmin(){const{data}=await sb.from('products').select('seller_id,supplier_name').limit(1000);
+  const v=new Map((data||[]).map(p=>[vkey(p),p.supplier_name||'SPYDERSHOPPER Supplier']));
+  $('#vendBox').innerHTML=[...v].sort((a,b)=>(X.stars[b[0]]||0)-(X.stars[a[0]]||0)).map(([k,n])=>`<div class="arow f" style="display:flex;margin:0"><b>${esc(n)}</b><select style="width:auto" data-vend="${esc(k)}" aria-label="Stars">${[-5,-4,-3,-2,-1,0,1,1.5,2,2.5,3,3.5,4,4.5,5].map(s=>`<option value="${s}" ${Number(X.stars[k]||0)===s?'selected':''}>${s?s+' / 5':'Not rated'}</option>`).join('')}</select></div>`).join('')||'<p class="note">No vendors yet.</p>'}
+async function payAdmin(){const{data,error}=await sb.from('crypto_payments').select('*').order('created_at',{ascending:false}).limit(200);
+  $('#payAdm').innerHTML='<h3>Your wallet addresses</h3>'+X.wallets.map(w=>`<div class="arow" style="overflow-wrap:anywhere"><b>${esc(w.coin)} (${esc(w.network)})<br><span class="meta">${esc(w.address)}</span></b><button class="del" data-wdel="${w.id}">Remove</button></div>`).join('')
+  +'<div class="f two"><input id="w_c" placeholder="Coin, e.g. USDT"><input id="w_n" placeholder="Network, e.g. TRC20"><input id="w_a" class="full" placeholder="Wallet address"><input id="w_r" type="number" step="any" placeholder="KES per 1 coin (optional)"><button class="btn" data-wadd>Add wallet</button></div><h3 style="margin-top:20px">Payments to check</h3>'
+  +(error?`<p class="note">${esc(error.message)}</p>`:(data||[]).map(p=>`<div class="ocard" style="overflow-wrap:anywhere"><div class="oh"><span>${esc(p.name)}, ${esc(p.phone)}</span><span>${money(p.total_kes)}</span></div><div>${esc(p.items)}</div><div class="meta">${esc(p.coin)} (${esc(p.network)}) to ${esc(p.address)}<br>Tx: ${esc(p.txid)}<br>${esc(p.contact||'')}</div><label>Status <select data-pay="${p.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===p.status?'selected':''}>${v}</option>`).join('')}</select></label>${p.reason?`<div><b>Cashback reason:</b> ${esc(p.reason)}<br><span class="meta">Asked ${new Date(p.refund_at).toLocaleString()}${p.is_digital?', decide within 12 hours':''}</span></div>`:''}${p.stars!=null?`<div><b>Buyer score:</b> ${p.stars}/5 ${esc(p.review||'')}</div>`:''}<div class="f">${p.is_digital?`<input value="${esc(p.delivery||'')}" placeholder="Download link (https://) or note for buyer" data-link="${p.id}">`:`<label>Delivery business days<input type="number" min="1" max="10" value="${p.delivery_days||10}" data-days="${p.id}"></label>`}</div></div>`).join('')||'<p class="note">No payments yet.</p>')}
+const ST={pending:'Checking payment',confirmed:'Paid, held in escrow',refund_requested:'Cashback requested',refunded:'Cashback sent',received:'Buyer confirmed, pay the vendor',released:'Vendor paid',rejected:'Payment rejected'};
+const due=p=>{if(!p.confirmed_at)return null;const d=new Date(p.confirmed_at);if(p.is_digital)return new Date(+d+72e5);let n=p.delivery_days||10;while(n>0){d.setDate(d.getDate()+1);if(d.getDay()%6)n--}return d};
+const safe=u=>/^https:\/\//i.test(u||'')?`<a class="alt" href="${esc(u)}" target="_blank" rel="noopener">Open your item</a>`:esc(u||'');
+async function myOrders(){
+  if(!S.user){authMode(false);return open('#authOv')}
+  open('#myOv');const{data,error}=await sb.from('crypto_payments').select('*').eq('user_id',S.user.id).order('created_at',{ascending:false});
+  $('#myList').innerHTML=error?`<p class="note">${esc(error.message)}</p>`:(data||[]).map(p=>{const live_=p.status==='confirmed',late=due(p)&&Date.now()>due(p);
+    return `<div class="ocard" style="margin-top:12px;overflow-wrap:anywhere"><div class="oh"><span>${esc(p.items)}</span><span>${money(p.total_kes)}</span></div>
+    <div class="meta">${p.status==='received'?'You confirmed this item':ST[p.status]||esc(p.status)}${live_&&due(p)?`. Due by ${due(p).toLocaleString()}`:''}</div>
+    ${p.delivery?`<div>${safe(p.delivery)}</div>`:''}
+    ${live_?`<div class="cta" style="margin:0"><button class="btn" data-got="${p.id}">I checked it, release payment</button>${late||p.delivery||!p.is_digital?`<button class="btn ghost" data-back-money="${p.id}">Request cashback</button>`:''}</div>`:''}
+    ${['received','released','refund_requested','refunded'].includes(p.status)?`<button class="alt" data-rate="${p.id}">Rate vendor</button>`:''}</div>`}).join('')||'<p class="note">No orders yet.</p>'}
+$('#myBtn').onclick=e=>{e.preventDefault();myOrders()};
+$('#myList').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let r;
+  if(d.got){if(!confirm('Release the money to the vendor? You cannot request cashback after this.'))return;r=await sb.rpc('sn_confirm',{p_id:+d.got})}
+  else if(d.backMoney){const why=prompt('What went wrong?');if(!why)return;r=await sb.rpc('sn_refund',{p_id:+d.backMoney,p_reason:why})}
+  else if(d.rate){const s=prompt('Stars for this vendor, from -5 (very bad) to 5 (excellent)');if(s===null||!s.trim()||!Number.isInteger(+s)||Math.abs(+s)>5)return toast('Enter a whole number from -5 to 5');r=await sb.rpc('sn_review',{p_id:+d.rate,p_stars:+s,p_comment:prompt('Comment (optional)')||''})}
+  else return;
+  if(done(r,'Saved'))myOrders()});
+const done=(r,msg)=>{toast(r.error?r.error.message:msg);return !r.error};
+$('#viewAdmin').addEventListener('click',async e=>{const t=e.target.closest('[data-csave],[data-cdel],[data-cadd],[data-wadd],[data-wdel]');if(!t)return;const d=t.dataset;
+  if(t.matches('[data-wadd]')||d.wdel){
+    if(d.wdel){if(!confirm('Remove this wallet?'))return;done(await sb.from('wallets').delete().eq('id',d.wdel),'Wallet removed')}
+    else{const row={coin:$('#w_c').value.trim(),network:$('#w_n').value.trim(),address:$('#w_a').value.trim(),kes_rate:+$('#w_r').value||null};if(!row.coin||!row.network||!row.address)return toast('Enter coin, network and address');done(await sb.from('wallets').insert(row),'Wallet added')}
+    await loadExtra();return payAdmin()}
+  if(d.csave){const name=t.parentNode.querySelector('input').value.trim();if(!name)return;done(await sb.from('categories').update({name}).eq('id',d.csave),'Category renamed')}
+  else if(d.cdel){if(!confirm('Delete this category?'))return;done(await sb.from('categories').delete().eq('id',d.cdel),'Category deleted')}
+  else{const name=$('#newCat').value.trim();if(!name)return;done(await sb.from('categories').insert({name,slug:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),sort_order:S.cats.length+1}),'Category added')}
+  await loadCats();catsAdmin()});
+$('#viewAdmin').addEventListener('change',async e=>{const d=e.target.dataset;
+  if(d.vend){if(done(await sb.from('vendor_ratings').upsert({vendor:d.vend,stars:+e.target.value}),'Rating saved')){await loadExtra();loadProducts()}}
+  const up=(id,row)=>sb.from('crypto_payments').update(row).eq('id',id);
+  if(d.pay)done(await up(d.pay,e.target.value==='confirmed'?{status:'confirmed',confirmed_at:new Date().toISOString()}:{status:e.target.value}),'Payment updated');
+  if(d.link)done(await up(d.link,{delivery:e.target.value.trim()||null}),'Delivery saved');
+  if(d.days)done(await up(d.days,{delivery_days:Math.min(10,Math.max(1,+e.target.value||10))}),'Delivery time saved')});
+(async()=>{showViews();drawTiles();await loadCats();await refreshUser();await loadExtra();await loadProducts();await loadTiles();drawCart();route();if(live)sb.auth.onAuthStateChange(()=>{setTimeout(refreshUser,0)})})();
 </script>
 </body>
 </html>
