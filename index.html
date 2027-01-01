@@ -892,7 +892,13 @@ const DEFAULT_TILES=[{slot:1,label:'Laptops',subtitle:'Frequently searched',quer
 const TILE_ICON={1:'#i-laptop',2:'#i-glasses'};
 S.tiles=DEFAULT_TILES;
 async function loadTiles(){
-  if(live){const{data}=await sb.from('featured_tiles').select('*').order('slot');if(data&&data.length)S.tiles=[1,2].map(s=>({...DEFAULT_TILES[s-1],...(data.find(x=>x.slot===s)||{})}))}
+  if(live){
+    const{data}=await sb.from('featured_tiles').select('*').order('slot');
+    if(data&&data.length){
+      S.tiles=[1,2].map(s=>({...DEFAULT_TILES[s-1],...(data.find(x=>x.slot===s)||{})}));
+      try{localStorage.setItem('sn_tiles',JSON.stringify(S.tiles))}catch(e){}
+    }
+  }
   drawTiles();
 }
 function drawTiles(){
@@ -1413,7 +1419,7 @@ $('#viewAdmin').addEventListener('change',async e=>{const d=e.target.dataset;
   if(d.pay)done(await up(d.pay,e.target.value==='confirmed'?{status:'confirmed',confirmed_at:new Date().toISOString()}:{status:e.target.value}),'Payment updated');
   if(d.link)done(await up(d.link,{delivery:e.target.value.trim()||null}),'Delivery saved');
   if(d.days)done(await up(d.days,{delivery_days:Math.min(10,Math.max(1,+e.target.value||10))}),'Delivery time saved')});
-(async()=>{showViews();drawTiles();await loadCats();await refreshUser();await loadExtra();await loadProducts();await loadTiles();drawCart();route();if(live)sb.auth.onAuthStateChange(()=>{setTimeout(refreshUser,0)})})();
+(async()=>{showViews();try{const c=JSON.parse(localStorage.getItem('sn_tiles'));if(c){S.tiles=c;drawTiles()}}catch(e){}loadTiles();await loadCats();await refreshUser();await loadExtra();await loadProducts();drawCart();route();if(live)sb.auth.onAuthStateChange(()=>{setTimeout(refreshUser,0)})})();
 </script>
 <script>(function addon(){
   $('#viewAdmin').addEventListener('click',async e=>{
