@@ -329,6 +329,9 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 [data-theme=dark] footer{background:#0a0a0c}
 [data-theme=dark] .x{color:#aaa}
 [data-theme=dark] .sub a:hover,[data-theme=dark] .sub a.on,[data-theme=dark] .alt,[data-theme=dark] .del{color:var(--red-l)}
+/* cart page */
+.drawer{position:static;transform:none;transition:none;width:auto;max-width:640px;margin:20px auto 0;border-radius:16px;overflow:visible;background:var(--card)}
+.drawer .list{max-height:none;overflow:visible}
 </style>
 </head>
 <body>
@@ -624,8 +627,8 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 </div></div>
 
 <!-- Cart + checkout -->
-<aside class="drawer" id="drawer" aria-label="Cart">
- <button class="x" data-closed aria-label="Close cart">&times;</button>
+<div id="viewCart" hidden><main class="wrap"><aside class="drawer" id="drawer" aria-label="Cart">
+ <button class="pback" type="button" data-back style="margin:0 0 12px;align-self:flex-start">&lsaquo; Continue shopping</button>
  <h3 style="font-family:'Bricolage Grotesque';font-size:24px">Your cart</h3>
  <div class="list" id="clist"></div>
  <div style="font-size:18px;font-weight:800;display:flex;justify-content:space-between"><span>Total</span><span id="ctot"></span></div>
@@ -646,7 +649,7 @@ button,a,.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent
   <div class="info" style="margin:0">Your order is delivered by the seller. <b>SPYDERSHOP DELIVERY</b> is coming soon.</div>
   <button class="btn">Place order</button>
  </form>
-</aside>
+</aside></main></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -801,14 +804,16 @@ $('#authF').onsubmit=async e=>{
 
 /* ---------- routing: store / product page / seller page / admin dashboard ---------- */
 function showViews(){
-  const h=location.hash,a=h==='#admin',p=h.startsWith('#product/'),s=h==='#sell';
-  $('#viewStore').hidden=a||p||s;$('#viewProduct').hidden=!p;$('#viewSell').hidden=!s;$('#viewAdmin').hidden=!a;$('header').hidden=a;$('footer').hidden=a;
+  const h=location.hash,a=h==='#admin',p=h.startsWith('#product/'),s=h==='#sell',c=h==='#cart';
+  $('#viewCart').hidden=!c;
+  $('#viewStore').hidden=a||p||s||c;$('#viewProduct').hidden=!p;$('#viewSell').hidden=!s;$('#viewAdmin').hidden=!a;$('header').hidden=a;$('footer').hidden=a;
   $('#navSell').classList.toggle('on',s);
-  return{a,p,s}
+  return{a,p,s,c}
 }
 function route(){
   shut();
-  const{a,p,s}=showViews();
+  const{a,p,s,c}=showViews();
+  if(c){drawCart();window.scrollTo(0,0)}
   if(a)gateAdmin();else if(p)loadProductPage(decodeURIComponent(location.hash.slice(9)));else if(s){renderSell();window.scrollTo(0,0)}
 }
 function goStore(){if(location.hash)history.pushState(null,'',location.pathname+location.search);route()}
@@ -1189,7 +1194,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.gi!==undefined){PP.i=+t.dataset.gi;drawGallery();return}
   if(t.hasAttribute('data-padd')){addToCart(PP.p,Math.max(+$('#pq').value||1,PP.p.moq||1));return}
   if(t.hasAttribute('data-pquote')){$('#r_d').value='Product: '+PP.p.title;$('#r_q').value=Math.max(+$('#pq').value||1,PP.p.moq||1);open('#rfqOv');return}
-  if((t.dataset.cat||t.dataset.q)&&/^#(product\/|sell)/.test(location.hash))goStore();
+  if((t.dataset.cat||t.dataset.q)&&/^#(product\/|sell|cart)/.test(location.hash))goStore();
   if(t.dataset.open){e.preventDefault();shut();open(t.dataset.open);return}
   if(t.dataset.add){const p=S.products.find(p=>String(p.id)===t.dataset.add);if(!p)return;const ex=S.cart.find(i=>i.id===p.id);ex?ex.qty+=p.moq||1:S.cart.push({id:p.id,title:p.title,price:+p.price_min,cur:p.currency,qty:p.moq||1,img:p.image_url||null});saveCart();toast('Added to cart')}
   if(t.dataset.rm!==undefined){S.cart.splice(+t.dataset.rm,1);saveCart()}
@@ -1199,7 +1204,7 @@ document.addEventListener('click',async e=>{
   if(t.hasAttribute('data-clr')){S.sort=null;loadProducts()}
   if(t.hasAttribute('data-close'))shut(); if(t.hasAttribute('data-closed'))$('#drawer').classList.remove('show');
 });
-$('#cartBtn').onclick=()=>{drawCart();$('#drawer').classList.add('show')};
+$('#cartBtn').onclick=()=>{location.hash='#cart'};
 
 let GEO=null;
 $('#geoBtn').onclick=()=>{
@@ -1223,6 +1228,7 @@ $('#coF').onsubmit=async e=>{e.preventDefault();
   S.cart=[];saveCart();$('#coF').reset();GEO=null;$('#geoBtn').textContent='Share my location (optional)';drawPay();
   $('#drawer').classList.remove('show');
   toast(r.error?'Order placed, but the payment record failed. Keep your transaction ID and contact us.':'Order placed. We are checking your payment.');
+  goStore();myOrders();
 };
 /* ---------- search tabs: AI Mode / Products / Manufacturers / Worldwide ---------- */
 const PH={ai:'Describe what you need, e.g. "wireless earbuds under 1500 for resale"',products:'What are you sourcing today?',mfr:'Search verified manufacturers',world:'Search suppliers worldwide'};
