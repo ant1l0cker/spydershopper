@@ -1608,5 +1608,47 @@ $('#chipsSave').onclick=async()=>{
   await load();toast('Search chips saved');
 };
 })()</script>
+<!-- Paste just above the last </body> in index.html -->
+<script>
+(function(){
+  $('#coF').insertAdjacentHTML('afterend','<button type="button" class="btn" id="btcPay" style="grid-column:1;height:48px">Pay with Bitcoin</button>');
+  $('#btcPay').onclick=async()=>{
+    if(!S.cart.length)return toast('Cart is empty');
+    if(!S.user){authMode(false);return open('#authOv')}
+    const b=$('#btcPay');b.disabled=true;b.textContent='Creating invoice...';
+    const{data,error}=await sb.functions.invoke('create-btcpay-invoice',
+      {body:{items:S.cart.map(i=>({product_id:i.id,quantity:i.qty}))}});
+    if(error){
+      let msg=error.message;try{msg=(await error.context.json()).error||msg}catch(e){}
+      b.disabled=false;b.textContent='Pay with Bitcoin';return toast(msg);
+    }
+    location.href=data.checkoutLink;
+  };
+
+  const view=document.createElement('div');view.hidden=true;
+  view.innerHTML='<main class="wrap"><div class="pblock" style="max-width:520px;margin:30px auto;text-align:center"><h3 id="btcT"></h3><p id="btcM"></p><a class="alt" href="#dashboard">My dashboard</a></div></main>';
+  $('#viewDash').after(view);
+  const TEXT={pending:['Waiting for payment','This updates by itself.'],processing:['Payment received','Waiting for Bitcoin network confirmation.'],
+    paid:['Payment confirmed','Your order is in your dashboard.'],expired:['Invoice expired','If you already sent Bitcoin, contact us before paying again.'],
+    invalid:['Payment not accepted','Contact us before paying again.']};
+  let timer;
+  async function check(id){
+    clearTimeout(timer);
+    if(location.hash!=='#btc/'+id)return;
+    const{data}=S.user?await sb.from('btc_orders').select('status').eq('id',id).maybeSingle():{};
+    const t=data?TEXT[data.status]:['Checking your order','Stay signed in on this page.'];
+    $('#btcT').textContent=t[0];$('#btcM').textContent=t[1];
+    if(data&&data.status==='paid'){S.cart=[];saveCart()}
+    else if(!data||['pending','processing'].includes(data.status))timer=setTimeout(()=>check(id),5000);
+  }
+  const base=showViews;
+  showViews=()=>{
+    const r=base(),m=location.hash.match(/^#btc\/([0-9a-f-]{36})$/);
+    view.hidden=!m;
+    if(m){$('#viewStore').hidden=true;check(m[1])}
+    return r;
+  };
+})();
+</script>
 </body>
 </html>
