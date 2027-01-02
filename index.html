@@ -1608,23 +1608,83 @@ $('#chipsSave').onclick=async()=>{
   await load();toast('Search chips saved');
 };
 })()</script>
-<!-- Paste just above the last </body> in index.html -->
+<style>
+/* Bitcoin only: delete this line to bring back manual checkout */
+#coF{display:none!important}
+#drawer>.expay{grid-column:1;grid-row:3;background:var(--card);border:2px solid var(--red);border-radius:16px;padding:20px;display:grid;gap:12px}
+#drawer>.sum{grid-row:3;position:static}
+#drawer>.exp{grid-column:1/-1;grid-row:4;width:100%;padding:0}
+.expay h4{font-size:18px;font-weight:800}
+.expay label.ck{display:flex;gap:10px;font-weight:700;cursor:pointer}
+.expay label.ck input{width:18px;height:18px;accent-color:var(--red);flex:none}
+.expay .btn{height:50px;width:100%}
+.expay textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:transparent}
+.expay summary{cursor:pointer;font-weight:800;color:var(--red)}
+.expay ol{padding-left:20px;margin-top:8px;line-height:1.7}
+@media(max-width:768px){#drawer>.expay{grid-column:1;grid-row:3}#drawer>.sum{grid-row:4}#drawer>.exp{grid-row:5}}
+</style>
 <script>
 (function(){
-  $('#coF').insertAdjacentHTML('afterend','<button type="button" class="btn" id="btcPay" style="grid-column:1;height:48px">Pay with Bitcoin</button>');
-  $('#btcPay').onclick=async()=>{
+  const MIN=15;
+  const d=$('#drawer');
+  d.insertAdjacentHTML('beforeend',`<div class="expay">
+  <h4>Pay with Bitcoin</h4>
+  <div class="info" style="margin:0"><b>Minimum order: $${MIN}.</b> Network fees are paid by you, on top of the price.</div>
+  <label class="ck"><input type="checkbox" id="exOk"><span>I have read and understand how escrow works (explained below).</span></label>
+  <button type="button" class="btn" id="btcPay" disabled>Pay with Bitcoin</button>
+  <button type="button" class="btn ghost" id="specBtn" aria-expanded="false">Specify your order</button>
+  <textarea id="specTxt" rows="4" maxlength="1000" aria-label="Order details" placeholder="Write exactly what you are ordering: item, quantity, type or version, and anything else we should know" hidden></textarea>
+  <details><summary>Paying from Binance? Read this</summary><ol>
+   <li>Press <b>Pay with Bitcoin</b> and copy the Bitcoin address and the exact BTC amount.</li>
+   <li>In Binance, open <b>Withdraw</b> and choose <b>BTC</b>.</li>
+   <li>Paste the address and choose the <b>Bitcoin</b> network. Do not choose BEP20 or Lightning.</li>
+   <li>Check that the amount <b>received after Binance's fee</b> matches the invoice exactly.</li>
+   <li>Confirm before the invoice timer ends, and keep the payment page open.</li>
+  </ol></details></div>
+  <section class="esc exp"><h1>Your money waits until your item arrives</h1><p class="lead">Your payment is held in escrow by SPYDERMARKET. The seller is not paid until you confirm your item.</p><h2>How your order works</h2><ol class="flow"><li><svg class="ico"><use href="#i-cart"/></svg><b>1. You pay</b>Pay the Bitcoin invoice.</li><li><svg class="ico"><use href="#i-check"/></svg><b>2. We hold it</b>The network confirms it and it stays in escrow.</li><li><svg class="ico"><use href="#i-box"/></svg><b>3. You get your item</b>The seller delivers and you inspect it.</li><li><svg class="ico"><use href="#i-award"/></svg><b>4. Seller is paid</b>You confirm and we release the money.</li></ol><h2>Delivery times and cashback</h2><div class="box"><b>Digital items</b> are delivered within about 2 hours of payment confirmation. Release the money only after you have checked your item.<br><br><b>Nothing delivered?</b> Request cashback from My dashboard 12 hours after your payment reaches escrow. Our team reviews each request.</div><div class="warn"><b>Releasing is final.</b> After you release the money you cannot request cashback.</div></section>`);
+  $('#toast').before($('footer'));
+
+  const pay=$('#btcPay'),spec=$('#specTxt');
+  const reset=()=>{pay.disabled=!$('#exOk').checked;pay.textContent='Pay with Bitcoin'};
+  $('#exOk').onchange=reset;
+  window.addEventListener('pageshow',reset);
+  const showSpec=()=>{spec.hidden=false;$('#specBtn').setAttribute('aria-expanded','true');spec.focus()};
+  $('#specBtn').onclick=()=>{if(spec.hidden)showSpec();else{spec.hidden=true;$('#specBtn').setAttribute('aria-expanded','false')}};
+
+  pay.onclick=async()=>{
     if(!S.cart.length)return toast('Cart is empty');
+    const total=S.cart.reduce((a,i)=>a+i.price*i.qty,0);
+    if(total<MIN)return toast(`The minimum order is $${MIN}. Add ${money(MIN-total)} more.`);
     if(!S.user){authMode(false);return open('#authOv')}
-    const b=$('#btcPay');b.disabled=true;b.textContent='Creating invoice...';
+    const note=spec.value.trim();
+    if(note.length<5){showSpec();return toast('Please specify your order first')}
+    const fail=m=>{reset();toast(m)};
+    pay.disabled=true;pay.textContent='Creating invoice...';
     const{data,error}=await sb.functions.invoke('create-btcpay-invoice',
       {body:{items:S.cart.map(i=>({product_id:i.id,quantity:i.qty}))}});
     if(error){
-      let msg=error.message;try{msg=(await error.context.json()).error||msg}catch(e){}
-      b.disabled=false;b.textContent='Pay with Bitcoin';return toast(msg);
+      let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}
+      return fail(m);
     }
+    const saved=await sb.from('btc_order_notes').insert({order_id:data.orderId||null,email:S.user.email,items:S.cart.map(i=>`${i.qty} x ${i.title}`).join('; '),total_usd:total,note});
+    if(saved.error)return fail('Your order details were not saved, so do not pay yet. '+saved.error.message);
+    spec.value='';
     location.href=data.checkoutLink;
   };
 
+  /* buyer order details in the admin Orders tab */
+  const baseAdm=payAdmin;
+  payAdmin=async()=>{
+    await baseAdm();
+    const{data,error}=await sb.from('btc_order_notes').select('*').order('created_at',{ascending:false}).limit(100);
+    const ids=(data||[]).map(n=>n.order_id).filter(Boolean);
+    const o=ids.length?(await sb.from('btc_orders').select('id,status').in('id',ids)).data||[]:[];
+    const st=new Map(o.map(r=>[String(r.id),r.status]));
+    $('#btcNotes')?.remove();
+    $('#payAdm').insertAdjacentHTML('afterbegin','<div id="btcNotes"><h3>What Bitcoin buyers specified</h3>'+(error?`<p class="note">${esc(error.message)}</p>`:(data||[]).map(n=>`<div class="ocard" style="overflow-wrap:anywhere"><div class="oh"><span>${esc(n.email)}</span><span>${money(n.total_usd)}</span></div><div>${esc(n.items)}</div><div><b>Buyer wrote:</b> ${esc(n.note)}</div><div class="meta">${new Date(n.created_at).toLocaleString()} &middot; Payment: <b>${esc(st.get(String(n.order_id))||'check in BTCPay')}</b></div></div>`).join('')||'<p class="note">Nothing yet.</p>')+'</div>');
+  };
+
+  /* payment status page after BTCPay */
   const view=document.createElement('div');view.hidden=true;
   view.innerHTML='<main class="wrap"><div class="pblock" style="max-width:520px;margin:30px auto;text-align:center"><h3 id="btcT"></h3><p id="btcM"></p><a class="alt" href="#dashboard">My dashboard</a></div></main>';
   $('#viewDash').after(view);
@@ -1649,29 +1709,6 @@ $('#chipsSave').onclick=async()=>{
     return r;
   };
 })();
-</script>
-<style>/* Bitcoin only: remove this line to bring back manual checkout */
-#coF{display:none!important}</style>
-<!-- Escrow explainer: paste BELOW the "Pay with Bitcoin" script -->
-<style>
-#drawer>.exp{grid-column:1/-1;grid-row:3;width:100%;padding:0}
-#drawer>.expay{grid-column:1;grid-row:4;background:var(--card);border-radius:16px;padding:20px;display:grid;gap:14px}
-#drawer>.sum{grid-row:4;position:static}
-.expay label{display:flex;gap:10px;font-weight:700;cursor:pointer}
-.expay input{width:18px;height:18px;accent-color:var(--red);flex:none}
-#btcPay{height:52px}
-@media(max-width:768px){#drawer>.expay{grid-row:5}}
-</style>
-<script>
-document.addEventListener('DOMContentLoaded',function(){
-  const d=document.querySelector('#drawer'),pay=document.querySelector('#btcPay');
-  if(!d||!pay)return;
-  d.insertAdjacentHTML('beforeend','<section class="esc exp"><h1>Your money waits until your item arrives</h1><p class="lead">Your payment is held in escrow by SPYDERMARKET. The seller is not paid until you confirm your item.</p><h2>How your order works</h2><ol class="flow"><li><svg class="ico"><use href="#i-cart"/></svg><b>1. You pay</b>Pay the Bitcoin invoice.</li><li><svg class="ico"><use href="#i-check"/></svg><b>2. We hold it</b>The network confirms it and it stays in escrow.</li><li><svg class="ico"><use href="#i-box"/></svg><b>3. You get your item</b>The seller delivers and you inspect it.</li><li><svg class="ico"><use href="#i-award"/></svg><b>4. Seller is paid</b>You confirm and we release the money.</li></ol><h2>Delivery times and cashback</h2><div class="two"><div><h3><svg class="ico"><use href="#i-laptop"/></svg>Digital items</h3><ol class="tl"><li><b>Payment confirmed</b>Your delivery window starts.</li><li><b>Within about 2 hours</b>Your item is delivered.</li><li><b>Check, then release</b>Release only if it works.</li></ol></div><div><h3><svg class="ico"><use href="#i-box"/></svg>Physical goods</h3><ol class="tl"><li><b>Payment confirmed</b>The seller prepares your order.</li><li><b>1 to 10 business days</b>Depends on your location.</li><li><b>Check, then release</b>Release only if all is well.</li></ol></div></div><div class="box" style="margin-top:16px"><b>Nothing delivered?</b> Request cashback from My dashboard 12 hours after your payment reaches escrow. Our team reviews each request.</div><div class="warn"><b>Releasing is final.</b> After you release the money you cannot request cashback.</div></section><div class="expay"><label><input type="checkbox" id="exOk">I have read and understand how escrow works.</label></div>');
-  d.querySelector('.expay').append(pay);
-  pay.disabled=true;
-  d.querySelector('#exOk').onchange=e=>pay.disabled=!e.target.checked;
-  document.querySelector('#toast').before(document.querySelector('footer'));
-});
 </script>
 </body>
 </html>
