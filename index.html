@@ -1730,10 +1730,10 @@ $('#chipsSave').onclick=async()=>{
 <script>
 (function chat(){
   $('#navEsc').insertAdjacentHTML('afterend','<a href="#chat" id="navChat">Chat room</a>');
-  const view=document.createElement('div');view.hidden=true;
-  view.innerHTML='<main class="wrap"><div class="chat"><h2>Chat room</h2><div class="info" style="margin:0"><b>Everyone signed in can see these messages.</b> Never share passwords, recovery words or private details. Admins will never ask you to send money in chat.</div><div id="chGate"><p class="note">You need an account to join the chat.</p><button type="button" class="btn" id="chSign">Sign in</button></div><div id="chList" role="log"></div><form id="chF" autocomplete="off"><input id="chIn" maxlength="500" placeholder="Write a message" aria-label="Message"><button class="btn">Send</button></form></div></main>';
+  const view=document.createElement('div');view.hidden=true;view.id='chatView';
+  view.innerHTML='<main class="wrap"><div class="chat"><div class="chtop"><a class="alt" href="#" id="chBack">&lsaquo; Back</a><h2>Chat room</h2></div><div class="info" style="margin:0"><b>Everyone signed in can see these messages.</b> Never share passwords, recovery words or private details. Admins will never ask you to send money in chat.</div><div id="chGate"><p class="note">You need an account to join the chat.</p><button type="button" class="btn" id="chSign">Sign in</button></div><div id="chAdm" hidden style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" id="chLock">Lock chat</button><button type="button" class="btn ghost" id="chClear">Clear all messages</button></div><p class="note" id="chState" style="margin:0" hidden></p><div id="chList" role="log"></div><form id="chF" autocomplete="off"><input id="chIn" maxlength="500" placeholder="Write a message" aria-label="Message"><button class="btn">Send</button></form></div></main>';
   $('#viewDash').after(view);
-  let timer,last='';
+  let timer,last='',locked=false;
   async function load(){
     clearTimeout(timer);
     if(location.hash!=='#chat')return;
@@ -1741,15 +1741,22 @@ $('#chipsSave').onclick=async()=>{
     $('#chGate').hidden=on;list.hidden=!on;$('#chF').hidden=!on;
     if(on){
       const{data,error}=await sb.from('chat_messages').select('*').order('id',{ascending:false}).limit(100);
-      const key=S.user?.id+(error?error.message:(data||[]).map(m=>m.id).join());
+      const l=await sb.from('site_settings').select('value').eq('key','chat_locked').maybeSingle();
+      locked=l.data?.value==='1';
+      const banned=new Set(S.admin?((await sb.from('chat_bans').select('user_id')).data||[]).map(b=>b.user_id):[]);
+      const key=[S.user?.id,S.admin,[...banned].join(),error?error.message:(data||[]).map(m=>m.id).join()].join('|');
+      $('#chLock').textContent=locked?'Unlock chat':'Lock chat';
+      $('#chState').hidden=!locked;$('#chState').textContent=S.admin?'Chat is locked. Only admins can post.':'The admin has locked the chat for now.';
+      $('#chF').hidden=locked&&!S.admin;
       if(key!==last&&S.user){
         const bottom=!last||list.scrollHeight-list.scrollTop-list.clientHeight<80;
         last=key;
         list.innerHTML=error?`<p class="note">${esc(error.message)}</p>`:(data||[]).slice().reverse().map(m=>{const me=m.user_id===S.user.id;
-          return `<div class="msg${me?' me':''}"><b>${esc(m.name)}${m.is_admin?' &#10003; Admin':''}</b><small>${new Date(m.created_at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>${me||S.admin?`<button type="button" data-chdel="${m.id}">Delete</button>`:''}<br>${esc(m.body)}</div>`}).join('')||'<p class="note">No messages yet. Say hello.</p>';
+          return `<div class="msg${me?' me':''}"><b>${esc(m.name)}${m.is_admin?' &#10003; Admin':''}</b><small>${new Date(m.created_at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>${me||S.admin?`<button type="button" data-chdel="${m.id}">Delete</button>`:''}${S.admin&&!me&&!m.is_admin?`<button type="button" data-chban="${esc(m.user_id)}" data-on="${banned.has(m.user_id)?1:''}">${banned.has(m.user_id)?'Unban':'Ban'}</button>`:''}<br>${esc(m.body)}</div>`}).join('')||'<p class="note">No messages yet. Say hello.</p>';
         if(bottom)list.scrollTop=list.scrollHeight;
       }
-    }else{list.innerHTML='';last=''}
+    }else{list.innerHTML='';last='';$('#chState').hidden=true}
+    $('#chAdm').hidden=!(on&&S.admin);$('#chAdm').style.display=on&&S.admin?'flex':'none';
     clearTimeout(timer);timer=setTimeout(load,4000);
   }
   $('#chSign').onclick=()=>{authMode(false);open('#authOv')};
@@ -1759,12 +1766,18 @@ $('#chipsSave').onclick=async()=>{
     if(error)return toast(error.message);
     $('#chIn').value='';await load();$('#chList').scrollTop=$('#chList').scrollHeight;
   };
+  const after=r=>{if(r.error)return toast(r.error.message);if(r.data&&!r.data.length)return toast('Not allowed');last='';load()};
   $('#chList').onclick=async e=>{
-    const b=e.target.closest('[data-chdel]');if(!b)return;
-    const{error}=await sb.from('chat_messages').delete().eq('id',b.dataset.chdel);
-    if(error)return toast(error.message);
-    load();
+    const del=e.target.closest('[data-chdel]'),ban=e.target.closest('[data-chban]');
+    if(del)after(await sb.from('chat_messages').delete().eq('id',del.dataset.chdel).select('id'));
+    else if(ban){
+      const id=ban.dataset.chban;
+      if(ban.dataset.on)after(await sb.from('chat_bans').delete().eq('user_id',id).select('user_id'));
+      else if(confirm('Ban this user from posting in the chat?'))after(await sb.from('chat_bans').upsert({user_id:id}).select('user_id'));
+    }
   };
+  $('#chLock').onclick=async()=>after(await sb.from('site_settings').upsert({key:'chat_locked',value:locked?'0':'1'}).select('key'));
+  $('#chClear').onclick=async()=>{if(confirm('Delete every message in the chat? This cannot be undone.'))after(await sb.from('chat_messages').delete().gt('id',0).select('id'))};
   const base=showViews;
   showViews=()=>{
     const r=base(),on=location.hash==='#chat';
@@ -1773,6 +1786,51 @@ $('#chipsSave').onclick=async()=>{
     return r;
   };
   if(location.hash==='#chat')showViews();
+})();
+</script>
+<style>
+#chatView{position:fixed;inset:0;z-index:40;background:var(--card)}
+#chatView>main{height:100%;max-width:none;padding:0}
+#chatView .chat{max-width:900px;height:100%;margin:0 auto;border-radius:0;display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+#chatView #chList{flex:1;height:auto;min-height:0}
+.chtop{display:flex;align-items:center;gap:16px}
+#tick{display:block;width:100%;overflow:hidden;white-space:nowrap;background:var(--card);border-bottom:1px solid var(--line);padding:10px 0;text-align:left}
+#tick span{display:inline-block;padding:0 16px;animation:tick 40s linear infinite;will-change:transform}
+#tick:hover span{animation-play-state:paused}
+#tick b{color:var(--red)}
+#tick i{font-style:normal;margin-right:48px}
+@keyframes tick{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+@media(prefers-reduced-motion:reduce){#tick{overflow-x:auto}#tick span{animation:none}}
+</style>
+<script>
+(function ticker(){
+  const t=document.createElement('button');t.type='button';t.id='tick';t.setAttribute('aria-label','Open the chat room');
+  t.innerHTML='<span></span>';$('#viewStore').prepend(t);
+  t.onclick=()=>{location.hash='#chat'};
+  $('#chBack').onclick=e=>{e.preventDefault();goStore();showViews()};
+  const box=t.firstChild;let last=null;
+  async function load(){
+    if($('#viewStore').hidden||document.hidden)return;
+    let html='<i><b>Chat room:</b> sign in to see what members are saying. Tap to join.</i>';
+    if(S.user){
+      const{data,error}=await sb.from('chat_messages').select('name,body').order('id',{ascending:false}).limit(8);
+      if(error)return;
+      html=data.map(m=>`<i><b>${esc(m.name)}:</b> ${esc(m.body.slice(0,90))}</i>`).join('')||'<i><b>Chat room:</b> no messages yet. Tap to say hello.</i>';
+    }
+    if(html===last)return;
+    last=html;box.innerHTML=html;
+    /* same slow speed however long the text is */
+    box.style.animationDuration=Math.max(20,(box.offsetWidth+innerWidth)/60)+'s';
+  }
+  const base=showViews;
+  showViews=()=>{
+    const r=base(),on=location.hash==='#chat';
+    $('#chatView').hidden=!on;document.body.style.overflow=on?'hidden':'';
+    setTimeout(load,0);
+    return r;
+  };
+  setInterval(load,8000);setTimeout(load,1500);
+  showViews();
 })();
 </script>
 </body>
