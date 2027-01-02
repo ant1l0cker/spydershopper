@@ -1634,12 +1634,16 @@ $('#chipsSave').onclick=async()=>{
   <button type="button" class="btn" id="btcPay" disabled>Pay with Bitcoin</button>
   <button type="button" class="btn ghost" id="specBtn" aria-expanded="false">Specify your order</button>
   <textarea id="specTxt" rows="4" maxlength="1000" aria-label="Order details" placeholder="Write exactly what you are ordering: item, quantity, type or version, and anything else we should know" hidden></textarea>
-  <details><summary>Paying from Binance? Read this</summary><ol>
-   <li>Press <b>Pay with Bitcoin</b> and copy the Bitcoin address and the exact BTC amount.</li>
-   <li>In Binance, open <b>Withdraw</b> and choose <b>BTC</b>.</li>
-   <li>Paste the address and choose the <b>Bitcoin</b> network. Do not choose BEP20 or Lightning.</li>
-   <li>Check that the amount <b>received after Binance's fee</b> matches the invoice exactly.</li>
-   <li>Confirm before the invoice timer ends, and keep the payment page open.</li>
+  <details open><summary>Paying with Binance: step by step</summary><ol>
+   <li><b>Get Bitcoin first.</b> In Binance, buy BTC (for example through P2P Trading). Have enough for your order plus the withdrawal fee.</li>
+   <li>Back here, tick the escrow box, specify your order and press <b>Pay with Bitcoin</b>.</li>
+   <li>On the payment page, <b>copy the Bitcoin address</b> and note the exact BTC amount. Do not scan the QR code with Binance.</li>
+   <li>In Binance, open <b>Assets</b> (or Wallets), then <b>Withdraw</b>.</li>
+   <li>Choose <b>BTC</b>, then <b>Send via Crypto Network</b>.</li>
+   <li>Paste the address. Choose the <b>Bitcoin</b> network, not BEP20 or Lightning.</li>
+   <li>Enter the amount so that the <b>receive amount</b> (after the fee) matches the invoice exactly.</li>
+   <li>Check the first and last characters of the address, press <b>Withdraw</b> and complete the verification.</li>
+   <li>Do this before the invoice timer ends. Confirmation can take a while, so do not pay twice.</li>
   </ol></details></div>
   <section class="esc exp"><h1>Your money waits until your item arrives</h1><p class="lead">Your payment is held in escrow by SPYDERMARKET. The seller is not paid until you confirm your item.</p><h2>How your order works</h2><ol class="flow"><li><svg class="ico"><use href="#i-cart"/></svg><b>1. You pay</b>Pay the Bitcoin invoice.</li><li><svg class="ico"><use href="#i-check"/></svg><b>2. We hold it</b>The network confirms it and it stays in escrow.</li><li><svg class="ico"><use href="#i-box"/></svg><b>3. You get your item</b>The seller delivers and you inspect it.</li><li><svg class="ico"><use href="#i-award"/></svg><b>4. Seller is paid</b>You confirm and we release the money.</li></ol><h2>Delivery times and cashback</h2><div class="box"><b>Digital items</b> are delivered within about 2 hours of payment confirmation. Release the money only after you have checked your item.<br><br><b>Nothing delivered?</b> Request cashback from My dashboard 12 hours after your payment reaches escrow. Our team reviews each request.</div><div class="warn"><b>Releasing is final.</b> After you release the money you cannot request cashback.</div></section>`);
   $('#toast').before($('footer'));
@@ -1708,6 +1712,67 @@ $('#chipsSave').onclick=async()=>{
     if(m){$('#viewStore').hidden=true;check(m[1])}
     return r;
   };
+})();
+</script>
+<style>
+.chat{max-width:760px;margin:24px auto;background:var(--card);border-radius:18px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.chat h2{font-size:24px}
+#chList{height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:12px;padding:12px}
+.msg{align-self:flex-start;max-width:85%;background:var(--card);border-radius:12px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.me{align-self:flex-end;border:1.5px solid var(--red)}
+.msg b{color:var(--red);margin-right:8px}
+.msg small{color:var(--mut)}
+.msg button{color:var(--mut);font-size:12px;margin-left:8px;text-decoration:underline}
+#chF{display:flex;gap:8px}
+#chIn{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:30px;padding:0 16px;height:44px;background:transparent}
+#chF .btn{height:44px}
+</style>
+<script>
+(function chat(){
+  $('#navEsc').insertAdjacentHTML('afterend','<a href="#chat" id="navChat">Chat room</a>');
+  const view=document.createElement('div');view.hidden=true;
+  view.innerHTML='<main class="wrap"><div class="chat"><h2>Chat room</h2><div class="info" style="margin:0"><b>Everyone signed in can see these messages.</b> Never share passwords, recovery words or private details. Admins will never ask you to send money in chat.</div><div id="chGate"><p class="note">You need an account to join the chat.</p><button type="button" class="btn" id="chSign">Sign in</button></div><div id="chList" role="log"></div><form id="chF" autocomplete="off"><input id="chIn" maxlength="500" placeholder="Write a message" aria-label="Message"><button class="btn">Send</button></form></div></main>';
+  $('#viewDash').after(view);
+  let timer,last='';
+  async function load(){
+    clearTimeout(timer);
+    if(location.hash!=='#chat')return;
+    const on=!!S.user,list=$('#chList');
+    $('#chGate').hidden=on;list.hidden=!on;$('#chF').hidden=!on;
+    if(on){
+      const{data,error}=await sb.from('chat_messages').select('*').order('id',{ascending:false}).limit(100);
+      const key=S.user?.id+(error?error.message:(data||[]).map(m=>m.id).join());
+      if(key!==last&&S.user){
+        const bottom=!last||list.scrollHeight-list.scrollTop-list.clientHeight<80;
+        last=key;
+        list.innerHTML=error?`<p class="note">${esc(error.message)}</p>`:(data||[]).slice().reverse().map(m=>{const me=m.user_id===S.user.id;
+          return `<div class="msg${me?' me':''}"><b>${esc(m.name)}${m.is_admin?' &#10003; Admin':''}</b><small>${new Date(m.created_at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>${me||S.admin?`<button type="button" data-chdel="${m.id}">Delete</button>`:''}<br>${esc(m.body)}</div>`}).join('')||'<p class="note">No messages yet. Say hello.</p>';
+        if(bottom)list.scrollTop=list.scrollHeight;
+      }
+    }else{list.innerHTML='';last=''}
+    clearTimeout(timer);timer=setTimeout(load,4000);
+  }
+  $('#chSign').onclick=()=>{authMode(false);open('#authOv')};
+  $('#chF').onsubmit=async e=>{
+    e.preventDefault();const body=$('#chIn').value.trim();if(!body||!S.user)return;
+    const{error}=await sb.from('chat_messages').insert({body});
+    if(error)return toast(error.message);
+    $('#chIn').value='';await load();$('#chList').scrollTop=$('#chList').scrollHeight;
+  };
+  $('#chList').onclick=async e=>{
+    const b=e.target.closest('[data-chdel]');if(!b)return;
+    const{error}=await sb.from('chat_messages').delete().eq('id',b.dataset.chdel);
+    if(error)return toast(error.message);
+    load();
+  };
+  const base=showViews;
+  showViews=()=>{
+    const r=base(),on=location.hash==='#chat';
+    view.hidden=!on;$('#navChat').classList.toggle('on',on);
+    if(on){$('#viewStore').hidden=true;window.scrollTo(0,0);last='';load()}
+    return r;
+  };
+  if(location.hash==='#chat')showViews();
 })();
 </script>
 </body>
