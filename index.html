@@ -1795,12 +1795,11 @@ $('#chipsSave').onclick=async()=>{
 #chatView #chList{flex:1;height:auto;min-height:0}
 .chtop{display:flex;align-items:center;gap:16px}
 #tick{display:block;width:100%;overflow:hidden;white-space:nowrap;background:var(--card);border-bottom:1px solid var(--line);padding:10px 0;text-align:left}
-#tick span{display:inline-block;padding:0 16px;animation:tick 40s linear infinite;will-change:transform}
-#tick:hover span{animation-play-state:paused}
+#tick span{display:inline-block;animation:tick 40s linear infinite;will-change:transform}
+@media(hover:hover){#tick:hover span{animation-play-state:paused}}
 #tick b{color:var(--red)}
 #tick i{font-style:normal;margin-right:48px}
-@keyframes tick{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
-@media(prefers-reduced-motion:reduce){#tick{overflow-x:auto}#tick span{animation:none}}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 </style>
 <script>
 (function ticker(){
@@ -1819,8 +1818,10 @@ $('#chipsSave').onclick=async()=>{
     }
     if(html===last)return;
     last=html;box.innerHTML=html;
-    /* same slow speed however long the text is */
-    box.style.animationDuration=Math.max(20,(box.offsetWidth+innerWidth)/60)+'s';
+    /* repeat the messages to fill the screen, then double them so the loop has no gap */
+    const one=box.offsetWidth||1,n=Math.ceil(Math.max(innerWidth,screen.width)/one);
+    box.innerHTML=html.repeat(n*2);
+    box.style.animationDuration=(one*n)/60+'s';
   }
   const base=showViews;
   showViews=()=>{
